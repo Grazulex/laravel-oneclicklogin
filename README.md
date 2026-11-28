@@ -30,6 +30,7 @@ Laravel OneClickLogin is a comprehensive package for implementing passwordless a
 - 🔒 **Security-by-Default** - Signed, hashed tokens with short expirations
 - 🚫 **Rate Limiting** - Per-email and per-IP rate limiting to prevent abuse
 - 🌐 **IP & Device Binding** - Optional IP address and device fingerprint binding
+- 🚨 **New Device Alert** - Optional notification when a link is consumed from an unknown IP address or user agent
 - 🔏 **Signed URLs** - Laravel signed route integration for additional security
 - 🔥 **Single-Use Links** - Magic links that expire after first successful use
 - 📊 **Comprehensive Auditing** - Track access patterns, IPs, and timestamps

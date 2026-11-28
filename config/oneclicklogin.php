@@ -58,6 +58,24 @@ return [
     // or a custom channel class). The SMS channel package itself must be installed separately.
     'sms_channel' => env('ONECLICKLOGIN_SMS_CHANNEL', 'vonage'),
 
+    // New device alert - when enabled, the user is notified when a magic link is
+    // consumed from an IP address or a user agent never seen for their email address
+    'new_device_alert' => [
+        'enabled' => env('ONECLICKLOGIN_NEW_DEVICE_ALERT', false),
+        // Notification class, receiving the MagicLink, the IP address, the user agent
+        // and the list of unknown attributes. The package notification is used when
+        // the configured class does not exist.
+        'notification' => env('ONECLICKLOGIN_NEW_DEVICE_NOTIFICATION', 'Grazulex\OneClickLogin\Notifications\NewDeviceLogin'),
+        // What is compared with previous logins: 'ip' and/or 'user_agent'
+        'check' => ['ip', 'user_agent'],
+        // Also alert on the first login of an email address (nothing to compare with yet)
+        'alert_on_first_login' => env('ONECLICKLOGIN_NEW_DEVICE_ALERT_ON_FIRST_LOGIN', false),
+        // Days an IP address / user agent stays known after its last login (0 = forever)
+        'remember_days' => (int) env('ONECLICKLOGIN_NEW_DEVICE_REMEMBER_DAYS', 90),
+        // Cache store holding the known devices (null = default store); it must be persistent
+        'cache_store' => env('ONECLICKLOGIN_NEW_DEVICE_CACHE_STORE'),
+    ],
+
     // Rate limiting (set a value to 0 to disable that limit)
     'rate_limit' => [
         // Magic links generated per email address per hour

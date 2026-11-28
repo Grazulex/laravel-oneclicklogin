@@ -10,7 +10,10 @@ use Grazulex\OneClickLogin\Console\Commands\PruneMagicLinksCommand;
 use Grazulex\OneClickLogin\Console\Commands\RevokeMagicLinkCommand;
 use Grazulex\OneClickLogin\Console\Commands\TestMagicLinkCommand;
 use Grazulex\OneClickLogin\Console\Commands\ValidateConfigCommand;
+use Grazulex\OneClickLogin\Events\MagicLinkUsed;
+use Grazulex\OneClickLogin\Listeners\NotifyNewDeviceLogin;
 use Grazulex\OneClickLogin\Services\MagicLinkManager;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class OneClickLoginServiceProvider extends ServiceProvider
@@ -44,6 +47,9 @@ class OneClickLoginServiceProvider extends ServiceProvider
 
         // Load routes
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
+
+        // New device alert: the listener does nothing unless new_device_alert.enabled is true
+        Event::listen(MagicLinkUsed::class, NotifyNewDeviceLogin::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([
