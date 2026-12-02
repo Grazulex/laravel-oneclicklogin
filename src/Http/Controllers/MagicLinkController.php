@@ -6,6 +6,7 @@ namespace Grazulex\OneClickLogin\Http\Controllers;
 
 use Grazulex\OneClickLogin\Models\MagicLink;
 use Grazulex\OneClickLogin\Services\MagicLinkManager;
+use Grazulex\OneClickLogin\Support\EmailAddress;
 use Grazulex\OneClickLogin\Support\InvalidLinkRedirect;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -131,13 +132,19 @@ class MagicLinkController
 
     /**
      * Find user by email - can be overridden in configuration
+     *
+     * The database may consider other addresses equal to the link address
+     * (accent-insensitive collations): only a user whose email is the link
+     * address, letter case aside, is returned.
      */
     protected function findUserByEmail(string $email)
     {
         $userModel = config('oneclicklogin.user_model', config('auth.providers.users.model', 'Illuminate\\Foundation\\Auth\\User'));
         $emailField = config('oneclicklogin.email_field', 'email');
 
-        return $userModel::where($emailField, $email)->first();
+        return $userModel::where($emailField, $email)
+            ->get()
+            ->first(fn ($user): bool => EmailAddress::matches(data_get($user, $emailField), $email));
     }
 
     /**

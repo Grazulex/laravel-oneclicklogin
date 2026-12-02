@@ -7,6 +7,7 @@ namespace Grazulex\OneClickLogin\Listeners;
 use Grazulex\OneClickLogin\Events\MagicLinkUsed;
 use Grazulex\OneClickLogin\Models\MagicLink;
 use Grazulex\OneClickLogin\Notifications\NewDeviceLogin;
+use Grazulex\OneClickLogin\Support\EmailAddress;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notification;
@@ -190,7 +191,10 @@ class NotifyNewDeviceLogin
         $field = config('oneclicklogin.email_field', 'email');
         $field = is_string($field) && $field !== '' ? $field : 'email';
 
-        return $model::query()->where($field, $link->email)->first();
+        return $model::query()
+            ->where($field, $link->email)
+            ->get()
+            ->first(fn (Model $user): bool => EmailAddress::matches($user->getAttribute($field), $link->email));
     }
 
     /**
