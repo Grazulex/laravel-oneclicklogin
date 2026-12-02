@@ -341,7 +341,8 @@ class MagicLinkBuilder
         }
 
         $decayMinutes = max(1, $decayMinutes);
-        $key = 'oneclicklogin:'.$this->email;
+        // Case variants of an address reach the same mailbox: they share the limit
+        $key = 'oneclicklogin:'.mb_strtolower(mb_trim($this->email));
 
         if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
             return true;
