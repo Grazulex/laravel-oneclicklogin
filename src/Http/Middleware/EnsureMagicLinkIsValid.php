@@ -23,7 +23,8 @@ class EnsureMagicLinkIsValid
     {
         $token = $request->query('token');
 
-        if (! $token) {
+        // ?token[]=... gives an array: treat anything but a non-empty string as missing
+        if (! is_string($token) || $token === '') {
             return redirect(InvalidLinkRedirect::url())
                 ->with('error', 'No magic link token provided');
         }
