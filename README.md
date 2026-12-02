@@ -205,6 +205,8 @@ return [
         'hash_algorithm' => 'sha256',
         'signed_urls' => false,
         'require_https' => false,
+        // Hosts allowed in redirectTo() besides the application host ("*.example.com" for subdomains)
+        'allowed_redirect_hosts' => [],
     ],
     
     'rate_limit' => [

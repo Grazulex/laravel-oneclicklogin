@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v1.6.0] - 2026-12-02
+
+### Security
+
+- The user logged in by a magic link must now have exactly the link's email address (letter case aside). Before, the database collation decided, and accent-insensitive collations (MySQL/MariaDB defaults) could resolve a link for a look-alike address to another account. See [GHSA-7hhm-63qx-395x](https://github.com/Grazulex/laravel-oneclicklogin/security/advisories/GHSA-7hhm-63qx-395x).
+- A magic link is consumed with a single conditional update, so two simultaneous verifications can no longer both succeed. The one that loses gets a 400 "already used" response.
+- The redirect after login is restricted to the application host and the hosts listed in the new `security.allowed_redirect_hosts` option; other targets fall back to `default_redirect_url`.
+- The per-address issue rate limit is shared between letter-case variants of an address.
+
+### Fixed
+
+- `EnsureMagicLinkIsValid` treats a non-string `token` parameter as missing instead of failing with a 500 error.
+
+### Upgrade notes
+
+- If you redirect users to another host after login, add it to `oneclicklogin.security.allowed_redirect_hosts`.
+
 ## [v1.2.0] - 2026-10-08
 
 ### Changed

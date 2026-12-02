@@ -6,7 +6,9 @@ namespace Grazulex\OneClickLogin\Http\Controllers;
 
 use Grazulex\OneClickLogin\Models\MagicLink;
 use Grazulex\OneClickLogin\Services\MagicLinkManager;
+use Grazulex\OneClickLogin\Support\EmailAddress;
 use Grazulex\OneClickLogin\Support\InvalidLinkRedirect;
+use Grazulex\OneClickLogin\Support\RedirectTarget;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -62,20 +64,16 @@ class MagicLinkController
         // Consume the magic link
         $link = $consumer->consume($request->ip(), $request->userAgent());
 
+        // Used or expired since it was validated (e.g. opened twice at the same time)
         if (! $link instanceof MagicLink) {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Failed to consume magic link',
-                ], 500);
-            }
-
-            return redirect()->to(InvalidLinkRedirect::url())
-                ->withErrors(['magic_link' => 'Something went wrong']);
+            return $this->invalidResponse($request, 'This magic link has already been used', 400);
         }
 
         // Try to find and authenticate the user
         $user = $this->findUserByEmail($link->email);
+
+        // Only a path of the application or an allowed host (security.allowed_redirect_hosts)
+        $redirectUrl = RedirectTarget::resolve($link->redirect_url, $request);
 
         if ($user) {
             $guard = config('oneclicklogin.guard', 'web');
@@ -85,11 +83,11 @@ class MagicLinkController
                 return response()->json([
                     'success' => true,
                     'message' => 'Successfully authenticated',
-                    'redirect_url' => $link->redirect_url,
+                    'redirect_url' => $redirectUrl,
                 ]);
             }
 
-            return redirect()->to($link->redirect_url)
+            return redirect()->to($redirectUrl)
                 ->with('success', 'Welcome back! You have been successfully logged in.');
         }
 
@@ -101,7 +99,7 @@ class MagicLinkController
             session([
                 'magic_link_email' => $link->email,
                 'magic_link_context' => $link->context,
-                'magic_link_redirect' => $link->redirect_url,
+                'magic_link_redirect' => $redirectUrl,
             ]);
 
             if ($request->expectsJson()) {
@@ -131,13 +129,19 @@ class MagicLinkController
 
     /**
      * Find user by email - can be overridden in configuration
+     *
+     * The database may consider other addresses equal to the link address
+     * (accent-insensitive collations): only a user whose email is the link
+     * address, letter case aside, is returned.
      */
     protected function findUserByEmail(string $email)
     {
         $userModel = config('oneclicklogin.user_model', config('auth.providers.users.model', 'Illuminate\\Foundation\\Auth\\User'));
         $emailField = config('oneclicklogin.email_field', 'email');
 
-        return $userModel::where($emailField, $email)->first();
+        return $userModel::where($emailField, $email)
+            ->get()
+            ->first(fn ($user): bool => EmailAddress::matches(data_get($user, $emailField), $email));
     }
 
     /**

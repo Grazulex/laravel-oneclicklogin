@@ -65,6 +65,9 @@ class MagicConsumer
 
     /**
      * Consume the magic link (mark as used)
+     *
+     * Returns null when the link cannot be used by this client, or when it was
+     * used or expired since it was validated (e.g. a concurrent consumption).
      */
     public function consume(?string $ipAddress = null, ?string $userAgent = null): ?MagicLink
     {
@@ -72,7 +75,9 @@ class MagicConsumer
             return null;
         }
 
-        $this->link->markAsUsed($ipAddress, $userAgent);
+        if (! $this->link->claim($ipAddress, $userAgent)) {
+            return null;
+        }
 
         event(new MagicLinkUsed($this->link, $ipAddress, $userAgent));
 
