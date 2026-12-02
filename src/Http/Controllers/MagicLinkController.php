@@ -8,6 +8,7 @@ use Grazulex\OneClickLogin\Models\MagicLink;
 use Grazulex\OneClickLogin\Services\MagicLinkManager;
 use Grazulex\OneClickLogin\Support\EmailAddress;
 use Grazulex\OneClickLogin\Support\InvalidLinkRedirect;
+use Grazulex\OneClickLogin\Support\RedirectTarget;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,6 +72,9 @@ class MagicLinkController
         // Try to find and authenticate the user
         $user = $this->findUserByEmail($link->email);
 
+        // Only a path of the application or an allowed host (security.allowed_redirect_hosts)
+        $redirectUrl = RedirectTarget::resolve($link->redirect_url, $request);
+
         if ($user) {
             $guard = config('oneclicklogin.guard', 'web');
             Auth::guard($guard)->login($user);
@@ -79,11 +83,11 @@ class MagicLinkController
                 return response()->json([
                     'success' => true,
                     'message' => 'Successfully authenticated',
-                    'redirect_url' => $link->redirect_url,
+                    'redirect_url' => $redirectUrl,
                 ]);
             }
 
-            return redirect()->to($link->redirect_url)
+            return redirect()->to($redirectUrl)
                 ->with('success', 'Welcome back! You have been successfully logged in.');
         }
 
@@ -95,7 +99,7 @@ class MagicLinkController
             session([
                 'magic_link_email' => $link->email,
                 'magic_link_context' => $link->context,
-                'magic_link_redirect' => $link->redirect_url,
+                'magic_link_redirect' => $redirectUrl,
             ]);
 
             if ($request->expectsJson()) {

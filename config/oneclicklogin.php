@@ -156,5 +156,9 @@ return [
         // Generate https:// magic link URLs and reject verification over plain HTTP
         // (behind a proxy, make sure TrustProxies is configured)
         'require_https' => env('ONECLICKLOGIN_REQUIRE_HTTPS', false),
+        // Hosts a magic link may redirect to after login, besides the application host
+        // (relative paths are always allowed). "*.example.com" allows its subdomains.
+        // A redirect URL on any other host is replaced by default_redirect_url.
+        'allowed_redirect_hosts' => array_filter(explode(',', (string) env('ONECLICKLOGIN_ALLOWED_REDIRECT_HOSTS', ''))),
     ],
 ];
