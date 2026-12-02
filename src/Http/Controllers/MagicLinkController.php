@@ -63,16 +63,9 @@ class MagicLinkController
         // Consume the magic link
         $link = $consumer->consume($request->ip(), $request->userAgent());
 
+        // Used or expired since it was validated (e.g. opened twice at the same time)
         if (! $link instanceof MagicLink) {
-            if ($request->expectsJson()) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Failed to consume magic link',
-                ], 500);
-            }
-
-            return redirect()->to(InvalidLinkRedirect::url())
-                ->withErrors(['magic_link' => 'Something went wrong']);
+            return $this->invalidResponse($request, 'This magic link has already been used', 400);
         }
 
         // Try to find and authenticate the user

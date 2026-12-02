@@ -279,6 +279,50 @@ class MagicLink extends Model
     }
 
     /**
+     * Mark the magic link as used if it is still unused and not expired.
+     *
+     * The check and the update are a single conditional UPDATE query: when the
+     * same link is consumed concurrently, only one consumption succeeds.
+     *
+     * @return bool Whether this call marked the link as used
+     */
+    public function claim(?string $ipAddress = null, ?string $userAgent = null): bool
+    {
+        if (! $this->exists) {
+            return false;
+        }
+
+        $now = now();
+        $attributes = ['used_at' => $now];
+
+        if (! in_array($ipAddress, [null, '', '0'], true)) {
+            $attributes['ip_address'] = $ipAddress;
+        }
+
+        if (! in_array($userAgent, [null, '', '0'], true)) {
+            $attributes['user_agent'] = $userAgent;
+        }
+
+        $claimed = static::query()
+            ->whereKey($this->getKey())
+            ->whereNull('used_at')
+            ->where('expires_at', '>', $now)
+            ->update($attributes) === 1;
+
+        if ($claimed) {
+            $this->forceFill($attributes);
+
+            if ($this->usesTimestamps()) {
+                $this->setUpdatedAt($now);
+            }
+
+            $this->syncOriginal();
+        }
+
+        return $claimed;
+    }
+
+    /**
      * Revoke the magic link by marking it as used
      */
     public function revoke(): void
