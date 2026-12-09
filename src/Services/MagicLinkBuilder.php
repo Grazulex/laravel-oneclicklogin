@@ -176,6 +176,8 @@ class MagicLinkBuilder
         $flattened = [];
 
         array_walk_recursive($channels, function (mixed $channel) use (&$flattened): void {
+            // The string type only comes from the PHPDoc: callers can still pass anything.
+            // @phpstan-ignore function.alreadyNarrowedType
             if (is_string($channel) && mb_trim($channel) !== '') {
                 $flattened[] = mb_trim($channel);
             }
