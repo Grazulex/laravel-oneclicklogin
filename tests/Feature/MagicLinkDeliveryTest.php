@@ -142,6 +142,20 @@ it('supports custom channels declared in the notifications configuration', funct
     Notification::assertSentTo($user, DeliveryTestMailNotification::class);
 });
 
+it('ignores non-string and blank channels and flattens nested arrays', function (): void {
+    $user = createDeliveryUser();
+
+    OneClickLogin::to($user)->via(['mail', null, 42, '  ', [' sms ', ['mail']]])->send();
+
+    Notification::assertSentToTimes($user, MagicLinkMail::class, 1);
+    Notification::assertSentToTimes($user, MagicLinkSms::class, 1);
+});
+
+it('requires at least one channel even when only invalid entries are given', function (): void {
+    expect(fn () => OneClickLogin::for('jane@example.com')->via([null, '', ['  ']]))
+        ->toThrow(InvalidArgumentException::class, 'At least one delivery channel is required.');
+});
+
 it('requires at least one channel', function (): void {
     expect(fn () => OneClickLogin::for('jane@example.com')->via([]))
         ->toThrow(InvalidArgumentException::class);
