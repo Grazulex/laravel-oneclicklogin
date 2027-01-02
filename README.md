@@ -143,7 +143,7 @@ echo $link->url;
 
 ## 🔧 Requirements
 
-• PHP 8.4+
+• PHP 8.4+ (8.4, 8.5 and 8.6 are tested; 8.6 requires Laravel 13)
 • Laravel 12.0+ | 13.0+
 
 > 📋 **Compatibility Matrix**: See our [Installation Guide](https://github.com/Grazulex/laravel-oneclicklogin/wiki/Installation) for detailed Laravel/PHP compatibility.
